@@ -1,0 +1,481 @@
+{
+  "build_now": "Choose the smallest useful set of features from the user's scope that delivers the fastest aha moment through a complete core workflow, honoring explicit user priorities.",
+  "project_overview": {
+    "name": "Rolling Plant Equipment History & Maintenance Command Center",
+    "domain": "Industrial Heavy Engineering & Rolling Mill Maintenance ERP",
+    "primary_actor": "Mechanical Maintenance Engineer & Shift Supervisor",
+    "secondary_actor": "Plant Head & Maintenance In-Charge",
+    "work_context": "Continuous rolling mill operations (Caster, Annealing Furnace, Pump House, EOT Cranes, CRM, CTL, Compressors). Engineers inspect heavy machinery under ambient factory noise and high heat, logging emergency breakdowns, roll changes, chock bearing overhauls, greasing, and seal renewals directly from plant floor mobile devices or shift-end laptop workstations.",
+    "core_task_triggers": [
+      "Emergency mechanical breakdown or trip requiring rapid stoppage diagnosis, tag isolation, and immediate logging.",
+      "Routine preventive maintenance (PM) shift routine: roll changes, high-temperature greasing, filter flush, bearing swap.",
+      "Shift handover review: inspecting major work done in last 24 hours, unresolved remarks, spares replaced, and cost incurred.",
+      "Batch bulk sync: uploading external daily maintenance logs via Excel (.xlsx) to update plant database by date."
+    ],
+    "locale_and_standards": {
+      "region": "India (Asia)",
+      "currency": "INR (₹) formatted in Indian numbering system (e.g. ₹1,25,000)",
+      "date_format": "DD.MM.YYYY (e.g. 07.11.2026) for industrial legibility matching plant tags",
+      "number_format": "Tabular numerals with standard Indian grouping"
+    }
+  },
+  "workflow_architecture": {
+    "workspace_structure": {
+      "desktop_layout": "Top persistent Command Bar (Plant Status, PIN auth indicator, Global Search, Direct Actions: '+ Log Job', 'Import Excel', 'Export CSV') over a structured 2-tier workspace: Level 1 KPI & Breakdown Analytics Hub (interactive cards with trend mini-bars and quick breakdown filters), Level 2 Unified Job History Workspace with multi-axis filter rail, view switcher (Dense Table vs Industrial Cards), and slide-over Job Detail / Quick-Edit Inspector.",
+      "mobile_layout": "Thumb-friendly mobile command interface with sticky top header (Quick PIN status, Shift Summary, Search, Filter drawer toggle), quick-metric swipe carousel (Total Jobs, Breakdown % vs Planned, Spares Cost, Caster volume), tabbed Segmented Control (Breakdown vs Planned vs All), vertical touch-optimized Job Cards with photo thumbnails and spare tag chips, and a floating action button (FAB) for '+ Log Job'.",
+      "navigation_evaluation": {
+        "chosen_pattern": "Single-page responsive Command Center with Contextual Modals and Slide-over Inspector.",
+        "tradeoff_analysis": "Compared against a multi-page deep sidebar CMMS navigation. A deep sidebar splits shift engineers across disjointed pages (List -> Form -> Charts -> Upload), causing context loss during fast floor handovers. The single-page command center keeps the engineer grounded in real-time plant status while handling instant logging, multi-filter sorting, and Excel intake within non-blocking drawers and overlays."
+      }
+    },
+    "opening_workspace": {
+      "priority_focus": "Immediate visibility of active breakdown trends, recent equipment interventions across Caster and Pump House, and instant access to log a job or upload a shift Excel sheet.",
+      "record_opening_behavior": "Clicking any table row or mobile card opens an instant Slide-Over Inspector from the right (preserving existing filters, page position, and scroll). If the user holds an active PIN session, quick inline-edit mode is unlocked immediately."
+    },
+    "core_workflows": [
+      {
+        "workflow_id": "WF-01",
+        "name": "Log Equipment Maintenance Job (Breakdown or Planned)",
+        "actor": "Shift Maintenance Engineer",
+        "steps": [
+          "1. Engineer taps '+ Log Job' button or FAB on mobile.",
+          "2. System prompts for 4-digit Engineer PIN (if not already verified in current session).",
+          "3. Engineer selects Execution Date (defaults to today DD.MM.YYYY), Maintenance Type ('Breakdown Repair' vs 'Planned Maintenance' toggle buttons).",
+          "4. Selects Plant Area from searchable chip list (Caster, Pump House, Annealing Furnace, EOT Crane, CRM, CTL, Compressor, Nitrogen Plant, Tip Oven, Roll Grinder, ECR 05, General, or '+ New Area').",
+          "5. Enters Subarea / Equipment Tag (autocomplete with existing tags e.g. 'Caster 4', 'AFC 03', 'HPU Tank 1', 'BC Bay Crane').",
+          "6. Selects Job Category (Overhauling, Greasing/Lube, Chock/Bearing, PHE/Flushing, Pump/Hydraulic, Cylinder/Seal, Fan/Blower/Belt, Crane/Brake).",
+          "7. Writes Major Job / Overhauling Description with technical precision.",
+          "8. Adds Technical Remarks / Bearing Swap Details (e.g. 'B11 bearing fitted in T4').",
+          "9. Attaches Equipment Work Photo (camera capture on mobile or file drop on desktop with instant compressed preview).",
+          "10. Inputs Spares Used (item name, quantity) and Total Spares Cost (₹).",
+          "11. Submits form -> instant optimistic insertion into job list, toast confirmation 'Job #114 logged & synced!', dashboard KPIs recalculate."
+        ],
+        "interruption_handling": "Form state auto-saved to LocalStorage draft. If engineer leaves to inspect another machine or reload, draft restore banner prompts 'Resume draft for Caster 4?'."
+      },
+      {
+        "workflow_id": "WF-02",
+        "name": "Multi-Filter Breakdown Sorting & Root-Cause Search",
+        "actor": "Plant Head & Shift In-Charge",
+        "steps": [
+          "1. In-Charge wants to review all emergency breakdowns in Caster during the last quarter.",
+          "2. Clicks quick-filter chip 'Breakdowns Only' or filters Type = 'Breakdown'.",
+          "3. Selects Plant Area = 'Caster' and Category = 'Chock & Bearing Work'.",
+          "4. Enters search keyword 'Jerk' or 'bearing swap'.",
+          "5. Table/Card view filters instantly in <50ms with matched highlight counter 'Showing 4 of 113 jobs'.",
+          "6. Toggles between Dense Table view (for cross-checking dates and spare tags) and Card view (for visual inspection of repair photos and remarks).",
+          "7. Clicks 'Export Filtered CSV' to download a clean audit spreadsheet for the management meeting."
+        ]
+      },
+      {
+        "workflow_id": "WF-03",
+        "name": "Excel Sheet Direct Batch Import & Database Synchronization",
+        "actor": "Maintenance Planning Engineer / Data Clerk",
+        "steps": [
+          "1. Engineer clicks 'Import Excel' in the top action bar.",
+          "2. Upload modal opens with drag-and-drop zone supporting .xlsx and .xls formats.",
+          "3. Engineer drops the shift maintenance workbook.",
+          "4. Parser maps columns: Date, Area, Subarea/Tag, Category, Work Description, Remarks, Work Type (Breakdown/Planned), Spares, Cost.",
+          "5. Modal displays a Data Health & Preview Grid: rows parsed, valid rows, date range detected (e.g. 01.10.2026 - 31.10.2026), conflicts/duplicates flag.",
+          "6. Engineer verifies matched records against plant database with conflict resolution option ('Update existing by date & tag' or 'Append as new entries').",
+          "7. Engineer clicks 'Confirm & Sync Database' (authenticated with Engineer PIN).",
+          "8. Database updates atomically, KPI metrics refresh, and toast confirms 'Successfully imported 28 jobs across 5 areas'."
+        ]
+      },
+      {
+        "workflow_id": "WF-04",
+        "name": "PIN Security & Controlled Record Modification",
+        "actor": "Authorized Maintenance Personnel",
+        "steps": [
+          "1. View-only browsing of dashboard, jobs, and filters is open to all floor operators and technicians.",
+          "2. Modifying operations ('+ Log Job', 'Edit Record', 'Delete Record', 'Import Excel') require a fast 4-digit PIN unlock.",
+          "3. Once unlocked, a discreet badge 'PIN Active (Shift Engineer)' persists for 30 minutes with 1-click lock button.",
+          "4. Invalid PIN displays a non-destructive inline shake with remaining attempts indicator."
+        ]
+      }
+    ]
+  },
+  "view_hierarchy": [
+    {
+      "view_id": "VIEW-01",
+      "name": "Equipment Maintenance Command Center (Main Dashboard)",
+      "route": "/",
+      "purpose": "Primary landing workspace for monitoring plant reliability, filtering breakdown history, and launching maintenance operations.",
+      "layout_composition": {
+        "header_region": {
+          "title": "Rolling Plant Equipment History",
+          "subtitle": "Mechanical Maintenance & Equipment Command Center",
+          "status_badges": [
+            "Live Plant Telemetry / DB Status: Synchronized (113 Total Records)",
+            "Active Shift: Shift-B (06:00 - 14:00)",
+            "PIN Session Status (Locked / Unlocked indicator)"
+          ],
+          "actions": [
+            { "id": "btn_pin_toggle", "label": "Unlock PIN / Lock", "type": "secondary_outline" },
+            { "id": "btn_import_excel", "label": "Import Excel (.xlsx)", "icon": "file-spreadsheet", "type": "secondary" },
+            { "id": "btn_export_csv", "label": "Export CSV", "icon": "download", "type": "secondary" },
+            { "id": "btn_log_job", "label": "+ Log Maintenance Job", "icon": "plus", "type": "primary_safety_orange" }
+          ]
+        },
+        "kpi_strip_region": {
+          "description": "5 primary industrial telemetry KPI tiles with micro visual trends:",
+          "tiles": [
+            { "id": "kpi_total", "title": "Total Jobs Logged", "value": "113", "subtext": "Latest: 07.11.2026", "badge": "All Active Lines" },
+            { "id": "kpi_breakdown_ratio", "title": "Breakdown vs Planned", "value": "29 / 84", "subtext": "25.7% Emergency Trips", "badge": "High Alert" },
+            { "id": "kpi_caster", "title": "Caster 1–4 Jobs", "value": "66", "subtext": "58% of Plant Maintenance", "badge": "Primary Workload" },
+            { "id": "kpi_pump_phe", "title": "Pump House / PHE", "value": "16", "subtext": "14% Line Flushes & Seals", "badge": "Fluid Systems" },
+            { "id": "kpi_chock_bearing", "title": "Chock & Bearing Swaps", "value": "19", "subtext": "Mill Roll Overhauls", "badge": "Heavy Mechanical" },
+            { "id": "kpi_spares_cost", "title": "Total Spares Incurred", "value": "₹8,42,500", "subtext": "Estimated replacement cost", "badge": "Financials" }
+          ]
+        },
+        "breakdown_analytics_region": {
+          "description": "Interactive analytical breakdown drawers / charts:",
+          "components": [
+            {
+              "type": "horizontal_bar_distribution",
+              "title": "Plant Area Distribution",
+              "items": [
+                { "label": "Caster", "count": 66, "pct": "58%", "color": "brand_steel" },
+                { "label": "Pump House", "count": 16, "pct": "14%", "color": "accent_safety_orange" },
+                { "label": "Annealing Furnace", "count": 13, "pct": "12%", "color": "status_info_text" },
+                { "label": "EOT Crane", "count": 4, "pct": "4%", "color": "text_secondary" },
+                { "label": "CRM", "count": 4, "pct": "4%", "color": "text_secondary" },
+                { "label": "Compressor & Other Lines (CTL, SL, N2)", "count": 10, "pct": "8%", "color": "text_muted" }
+              ],
+              "interaction": "Clicking any distribution segment automatically applies that Plant Area as an active filter in the job grid below."
+            },
+            {
+              "type": "category_quick_pills",
+              "title": "Maintenance Category Quick Filters",
+              "items": [
+                { "category": "All Types", "count": 113 },
+                { "category": "Overhauling & Refitting", "icon": "wrench", "count": 28 },
+                { "category": "Greasing & Lubrication", "icon": "oil-can", "count": 24 },
+                { "category": "Chock & Bearing Work", "icon": "cog", "count": 19 },
+                { "category": "PHE & Chemical Cleaning", "icon": "droplet", "count": 18 },
+                { "category": "Pump, HPP & Valves", "icon": "tool", "count": 12 },
+                { "category": "Cylinder, Seal & Gasket", "icon": "box", "count": 8 },
+                { "category": "Fan, Blower & V-Belt", "icon": "wind", "count": 7 },
+                { "category": "Crane, Brake & Hoist Rope", "icon": "anchor", "count": 6 }
+              ]
+            }
+          ]
+        },
+        "filter_bar_region": {
+          "description": "Comprehensive multi-axis filter console with instant reset and result badge counter:",
+          "controls": [
+            { "id": "search_input", "type": "text", "placeholder": "Search equipment tag, description, or bearing # (e.g. B11, HPU, Caster 3)...", "width": "wide" },
+            { "id": "filter_work_type", "type": "segmented_control", "options": ["All Work", "Breakdowns Only (🚨)", "Planned PM (✅)"] },
+            { "id": "filter_area", "type": "dropdown_select", "label": "Plant Area", "options": ["All Areas (113)", "Caster (66)", "Pump House (16)", "Annealing Furnace (13)", "EOT Crane (4)", "CRM (4)", "Compressor (2)", "CTL (2)", "Other Lines"] },
+            { "id": "filter_unit", "type": "dropdown_select", "label": "Unit / Subarea", "options": ["All Units (46)", "Caster 4 (12)", "Caster 3 (9)", "Caster 1 (9)", "Caster 2 (8)", "AFC 03 (5)", "Melting Furnace (4)", "PHE 04 (2)", "BC Bay Crane (2)"] },
+            { "id": "filter_category", "type": "dropdown_select", "label": "Category", "options": ["All Categories", "Overhauling", "Greasing / Lube", "Chock & Bearing", "PHE & Chemical", "Pump & Valves", "Cylinder & Seal", "Fan & Belts", "Crane & Rope"] },
+            { "id": "filter_month", "type": "dropdown_select", "label": "Month", "options": ["All Months", "Nov 2026 (7)", "Oct 2026 (23)", "Sep 2026 (35)", "Aug 2026 (19)", "Jul 2026 (17)", "Jun 2026 (12)"] },
+            { "id": "filter_date_range", "type": "date_range_picker", "label": "From / To Date" },
+            { "id": "filter_remarks", "type": "segmented_control", "label": "Remarks", "options": ["All Jobs", "With Remarks Only", "Without Remarks"] },
+            { "id": "filter_sort", "type": "dropdown_select", "label": "Sort By", "options": ["Newest First (# High→Low)", "Oldest First (# Low→High)", "Date (Latest→Oldest)", "Date (Oldest→Latest)", "Spares Cost (High→Low)", "Plant Area (A→Z)"] },
+            { "id": "view_toggle", "type": "segmented_toggle", "label": "View Mode", "options": ["Cards View (☰)", "Table View (⊞)"] },
+            { "id": "btn_reset_filters", "type": "text_button", "label": "Reset All Filters" }
+          ]
+        },
+        "results_listing_region": {
+          "table_view": {
+            "columns": [
+              { "key": "job_id", "label": "Job #", "width": "80px", "align": "left", "format": "code_pill" },
+              { "key": "date", "label": "Date", "width": "110px", "align": "left", "format": "tabular_date" },
+              { "key": "work_type", "label": "Type", "width": "120px", "align": "left", "format": "status_badge (Breakdown / Planned)" },
+              { "key": "area_tag", "label": "Plant Area & Unit Tag", "width": "200px", "align": "left", "format": "area_bold_subarea_secondary" },
+              { "key": "category", "label": "Category", "width": "160px", "align": "left", "format": "category_pill_with_icon" },
+              { "key": "description", "label": "Major Maintenance Job Description", "width": "flex_grow", "align": "left", "format": "text_primary_with_remarks_indent" },
+              { "key": "photo", "label": "Photo", "width": "60px", "align": "center", "format": "thumbnail_or_icon" },
+              { "key": "spares_cost", "label": "Spares & Cost", "width": "140px", "align": "right", "format": "inr_currency_with_spare_count" },
+              { "key": "actions", "label": "Actions", "width": "90px", "align": "right", "format": "icon_button_row (View / Edit)" }
+            ]
+          },
+          "card_view": {
+            "card_layout": "Grid of responsive tactile industrial cards (1 column mobile, 2 columns tablet, 3 columns wide desktop). Each card presents: Job # chip, Date badge, Breakdown/Planned badge, Area & Equipment Subarea header, Category tag with icon, Job Description in high-contrast text, collapsible Technical Remarks / Bearing Swap sub-box, Photo thumbnail preview with full-size lightbox trigger, and Spares Cost badge.",
+            "card_gestures_mobile": "Tap card to open full details; swipe left reveals 'Quick Edit' (requires PIN)."
+          }
+        }
+      }
+    },
+    {
+      "view_id": "VIEW-02",
+      "name": "Log / Edit Maintenance Job Drawer (Modal/Slide-Over)",
+      "route": "Overlay / Drawer",
+      "purpose": "Dedicated high-speed data entry surface for floor engineers to log or revise maintenance interventions with photo capture and spares cost.",
+      "security_requirement": "Requires 4-Digit Engineer PIN unlock before submission or editing.",
+      "form_sections": [
+        {
+          "section_name": "Core Work Identification",
+          "fields": [
+            { "id": "fld_date", "label": "Execution Date *", "type": "date_input", "default": "Today", "required": true, "helper": "Format: DD.MM.YYYY" },
+            { "id": "fld_type", "label": "Maintenance Classification *", "type": "toggle_chips", "options": ["Breakdown Repair (Unscheduled)", "Planned Maintenance (Preventive/Shutdown)"], "default": "Breakdown Repair", "required": true },
+            { "id": "fld_area", "label": "Plant Area *", "type": "select_with_add_new", "options": ["Caster", "Annealing Furnace", "Pump House", "EOT Crane", "Compressor", "CRM", "CTL", "SL", "Nitrogen Plant", "Tip Oven", "Roll Grinder", "ECR 05", "General", "+ Add New Plant Area"], "required": true },
+            { "id": "fld_subarea", "label": "Subarea / Equipment Tag *", "type": "text_autocomplete", "placeholder": "e.g. Caster 4, MFC 01, HPU Line 02, BC Bay Crane", "required": true },
+            { "id": "fld_category", "label": "Job Category *", "type": "select_chips", "options": ["Overhauling & Refitting", "Greasing & Lubrication", "Chock & Bearing Work", "PHE & Chemical Cleaning", "Pump, HPP & Valve Work", "Cylinder, Seal & Gasket", "Fan, Blower & V-Belt", "Crane, Brake & Hoist Rope"], "required": true }
+          ]
+        },
+        {
+          "section_name": "Technical Execution & Remarks",
+          "fields": [
+            { "id": "fld_desc", "label": "Major Job / Overhauling Description *", "type": "textarea", "rows": 3, "placeholder": "Describe what work was executed, findings, and machine alignment...", "required": true },
+            { "id": "fld_remarks", "label": "Technical Remarks / Bearing & Clearance Details", "type": "textarea", "rows": 2, "placeholder": "e.g. T4 good bearing fitted in B11, 2 nos bottom air regulator replaced due to leakage" }
+          ]
+        },
+        {
+          "section_name": "Field Evidence & Spares Consumed",
+          "fields": [
+            { "id": "fld_photo", "label": "Equipment Work Photo", "type": "image_drop_capture", "camera_support": true, "helper": "Upload inspection photo, damaged part, or completed assembly. Auto-compressed." },
+            { "id": "fld_spares_items", "label": "Spares & Bearings Used", "type": "tags_input", "placeholder": "e.g. Bearing 3307, Gland seal 45mm, High theta PHE sheet (10 nos)" },
+            { "id": "fld_spares_cost", "label": "Total Spares Cost (₹)", "type": "number_input", "prefix": "₹", "placeholder": "0.00", "helper": "Indian Rupee cost of parts replaced" }
+          ]
+        }
+      ],
+      "actions": [
+        { "id": "btn_cancel", "label": "Cancel", "type": "ghost" },
+        { "id": "btn_save_job", "label": "Save & Sync Job", "type": "primary_safety_orange", "loading_label": "Syncing to Plant Database..." }
+      ]
+    },
+    {
+      "view_id": "VIEW-03",
+      "name": "Excel Sheet Batch Import & Date Sync Modal",
+      "route": "Overlay Modal",
+      "purpose": "Automated intake of shift Excel sheets (.xlsx / .xls) with smart date matching and schema validation.",
+      "security_requirement": "PIN verified.",
+      "import_workflow_steps": [
+        {
+          "step": 1,
+          "title": "Select or Drop Excel Workbook",
+          "ui_elements": [
+            "Drag & drop target box supporting .xlsx, .xls, .csv",
+            "Template download link: 'Download Standard Plant Equipment History Format (.xlsx)'",
+            "Max file size indicator: 25 MB"
+          ]
+        },
+        {
+          "step": 2,
+          "title": "Date-based Mapping & Data Health Preview",
+          "ui_elements": [
+            "Header detector matching: Date, Plant Area, Unit/Subarea, Description, Remarks, Category, Type, Spares, Cost",
+            "Batch summary chips: 'Total Rows Detected: 48', 'Date Span: 01.10.2026 to 31.10.2026', 'Matched Plant Areas: 5'",
+            "Conflict strategy selector: (A) 'Merge & Overwrite existing records with same Date + Equipment Tag', (B) 'Append as new records with auto-generated Job IDs'",
+            "Interactive mini preview table showing first 5 rows with validation status pills (Valid / Warning / Error)"
+          ]
+        },
+        {
+          "step": 3,
+          "title": "Execution & Feedback",
+          "ui_elements": [
+            "Progress bar with animated batch processing",
+            "Success summary report: '48 jobs successfully synchronized into plant database'",
+            "Direct button to 'View Updated Records in Dashboard'"
+          ]
+        }
+      ]
+    },
+    {
+      "view_id": "VIEW-04",
+      "name": "PIN Authorization & Security Modal",
+      "route": "Prompt Overlay",
+      "purpose": "Prevent accidental edits or unauthorized data alteration by floor operators while keeping read-only access instant and unblocked.",
+      "ui_elements": [
+        "Shield lock icon with industrial steel badge",
+        "Title: 'Authorized Engineer Verification'",
+        "Description: 'Enter your 4-digit maintenance PIN to log, edit, or import equipment data.'",
+        "4 single-character numeric PIN inputs with auto-focus and auto-advance",
+        "Quick numeric touch keypad for mobile floor screens (1-9, Clear, 0, Enter)",
+        "Timeout session indicator: 'PIN unlocks session for 30 minutes'",
+        "Error feedback: Shake animation on wrong PIN with 'Invalid PIN. 3 attempts remaining.'"
+      ]
+    }
+  ],
+  "visual_design_system": {
+    "style_name": "Clean Light Industrial",
+    "rationale": "Built specifically for steel rolling mill and heavy engineering plants. A crisp, high-contrast canvas with solid white card surfaces reflects an organized, modern shop-floor command center. Steel-grey tones provide serious structural grounding, while safety orange serves as the high-visibility focal accent—mirroring physical factory safety guards, emergency controls, and work-order dispatch triggers.",
+    "color_palette_oklch": {
+      "surfaces": {
+        "surface_canvas": "oklch(0.985 0.005 240)",
+        "surface_card": "oklch(1.000 0.000 0)",
+        "surface_subtle": "oklch(0.965 0.008 245)",
+        "surface_muted": "oklch(0.930 0.012 245)"
+      },
+      "borders": {
+        "border_subtle": "oklch(0.900 0.010 245)",
+        "border_strong": "oklch(0.780 0.020 245)",
+        "border_focus": "oklch(0.640 0.170 48)"
+      },
+      "text": {
+        "text_primary": "oklch(0.200 0.020 255)",
+        "text_secondary": "oklch(0.440 0.020 250)",
+        "text_muted": "oklch(0.560 0.018 250)",
+        "text_inverse": "oklch(0.990 0.002 240)"
+      },
+      "brand_steel": {
+        "brand_steel_dark": "oklch(0.320 0.035 255)",
+        "brand_steel_light": "oklch(0.920 0.020 255)",
+        "brand_steel_border": "oklch(0.780 0.020 245)"
+      },
+      "accents_safety_orange": {
+        "accent_safety_orange": "oklch(0.640 0.170 48)",
+        "accent_safety_orange_hover": "oklch(0.580 0.160 46)",
+        "accent_orange_surface": "oklch(0.970 0.015 50)",
+        "accent_orange_border": "oklch(0.860 0.080 48)",
+        "accent_orange_text": "oklch(0.450 0.120 46)"
+      },
+      "semantics": {
+        "breakdown_emergency": {
+          "surface": "oklch(0.965 0.015 25)",
+          "border": "oklch(0.830 0.090 25)",
+          "text": "oklch(0.440 0.170 25)",
+          "icon": "alert-triangle",
+          "label": "Breakdown Repair"
+        },
+        "planned_preventive": {
+          "surface": "oklch(0.965 0.035 155)",
+          "border": "oklch(0.840 0.090 155)",
+          "text": "oklch(0.400 0.095 155)",
+          "icon": "check-circle-2",
+          "label": "Planned PM"
+        },
+        "warning_alert": {
+          "surface": "oklch(0.970 0.030 85)",
+          "border": "oklch(0.860 0.110 85)",
+          "text": "oklch(0.440 0.090 75)",
+          "icon": "alert-circle"
+        },
+        "info_neutral": {
+          "surface": "oklch(0.965 0.015 245)",
+          "border": "oklch(0.840 0.080 245)",
+          "text": "oklch(0.420 0.100 245)",
+          "icon": "info"
+        }
+      }
+    },
+    "typography": {
+      "primary_family": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      "primary_family_rationale": "IBM Plex Sans brings a sober, highly legible engineering and logistics demeanor. It features crystal-clear legibility for equipment codes (Caster 4, AFC 03, PHE 04), natural support for tabular figures in dates and amounts, and avoids the generic SaaS roundness, matching the physical rigor of an industrial rolling mill.",
+      "code_id_family": "JetBrains Mono, SFMono-Regular, Consolas, monospace",
+      "code_id_usage": "Used strictly for machine identifiers and record tokens: Job ID (#113), Equipment Asset Tags, and PIN inputs. Never used for dates, currency, or standard narrative descriptions.",
+      "type_scale": {
+        "display_lg": { "size": "28px", "line_height": "34px", "weight": 600, "letter_spacing": "-0.01em" },
+        "heading_md": { "size": "20px", "line_height": "26px", "weight": 600, "letter_spacing": "-0.01em" },
+        "heading_sm": { "size": "16px", "line_height": "22px", "weight": 600, "letter_spacing": "0" },
+        "body_md": { "size": "14px", "line_height": "20px", "weight": 400, "letter_spacing": "0" },
+        "body_md_strong": { "size": "14px", "line_height": "20px", "weight": 500, "letter_spacing": "0" },
+        "caption_sm": { "size": "12px", "line_height": "16px", "weight": 500, "letter_spacing": "0.01em" },
+        "code_token": { "size": "12px", "line_height": "16px", "weight": 500, "font_family": "monospace", "letter_spacing": "0" }
+      }
+    },
+    "spacing_and_layout_grid": {
+      "baseline_unit": "4px",
+      "scale": {
+        "xxs": "2px",
+        "xs": "4px",
+        "sm": "8px",
+        "md": "12px",
+        "lg": "16px",
+        "xl": "20px",
+        "2xl": "24px",
+        "3xl": "32px",
+        "4xl": "48px"
+      },
+      "card_border_radius": "8px",
+      "button_border_radius": "6px",
+      "badge_border_radius": "4px",
+      "input_border_radius": "6px"
+    },
+    "component_specifications": {
+      "kpi_card": {
+        "background": "surface_card",
+        "border": "1px solid border_subtle",
+        "padding": "16px 20px",
+        "elevation": "0 1px 3px rgba(0, 0, 0, 0.05)",
+        "structure": "Top row has label in text_secondary (12px uppercase) and status chip; middle row displays big metric in 28px bold tabular numbers; bottom row displays micro trend subtext."
+      },
+      "job_table_row": {
+        "height": "48px",
+        "border_bottom": "1px solid border_subtle",
+        "hover_background": "surface_subtle",
+        "cursor": "pointer",
+        "selection_state": "accent_orange_surface with left safety-orange border (3px)"
+      },
+      "job_mobile_card": {
+        "background": "surface_card",
+        "border": "1px solid border_subtle",
+        "padding": "14px 16px",
+        "margin_bottom": "12px",
+        "border_radius": "8px",
+        "active_tap_effect": "transform: scale(0.995)",
+        "photo_thumbnail_size": "56px x 56px square with 6px radius"
+      },
+      "primary_button": {
+        "background": "accent_safety_orange",
+        "hover": "accent_safety_orange_hover",
+        "text": "text_inverse",
+        "font_weight": 600,
+        "padding": "10px 18px",
+        "box_shadow": "0 1px 2px rgba(219, 100, 14, 0.25)"
+      }
+    }
+  },
+  "states_and_feedback": {
+    "loading_state": {
+      "table_skeleton": "6 pulsating skeleton rows with light grey steel bars maintaining fixed column proportions.",
+      "kpi_skeleton": "Shimmer effect on value blocks with static label containers to avoid layout shift.",
+      "import_progress": "Progress bar indicating: 'Validating rows (24/48)...' -> 'Committing to database...' with cancel option before write."
+    },
+    "empty_states": {
+      "filtered_jobs_empty": {
+        "icon": "filter-x",
+        "title": "No Maintenance Jobs Match Current Filters",
+        "description": "No records found for the selected area, category, or date range. Try broadening your criteria or reset filters.",
+        "primary_action": "Reset All Filters"
+      },
+      "empty_database": {
+        "icon": "clipboard-list",
+        "title": "Equipment History is Empty",
+        "description": "Get started by logging your first equipment maintenance job or upload an existing plant Excel sheet.",
+        "primary_action": "+ Log First Job",
+        "secondary_action": "Import Excel File"
+      }
+    },
+    "validation_rules": {
+      "execution_date": "Required, cannot be future date beyond tomorrow (safety buffer for overnight shifts).",
+      "plant_area": "Required, must be selected or newly entered tag.",
+      "job_description": "Required, minimum 5 characters describing mechanical intervention.",
+      "spares_cost": "Optional, numeric only (non-negative INR value).",
+      "excel_file": "Must have .xlsx or .xls extension, maximum 25 MB, required columns for Date, Plant Area, and Description."
+    }
+  },
+  "responsive_adaptation": {
+    "breakpoints": {
+      "mobile": "< 640px",
+      "tablet": "640px to 1024px",
+      "desktop": "1024px to 1440px",
+      "wide_desktop": "> 1440px"
+    },
+    "mobile_optimizations": {
+      "default_view": "Automatically selects Industrial Cards View on mobile viewports (<640px) with tap-to-inspect.",
+      "filters": "Collapses desktop multi-select rail into a single top filter button with an active badge counter (e.g. 'Filters (3)'), opening a full-height touch drawer.",
+      "kpi_carousel": "KPI cards scroll horizontally as swipeable snap cards with pagination dots.",
+      "fab_button": "Sticky floating '+ Log Job' safety-orange button positioned at bottom-right (bottom: 24px, right: 20px) with 56px touch target.",
+      "numeric_pin_pad": "Integrated on-screen large key buttons for grease-covered hands or gloved field use."
+    },
+    "desktop_optimizations": {
+      "default_view": "Dense Table View with all metadata columns, expandable remarks drawer, and quick inline-action menu.",
+      "filter_bar": "Single-row sticky horizontal toolbelt with quick dropdowns and instant text search.",
+      "keyboard_shortcuts": {
+        "log_job": "Key 'N' or '+'",
+        "focus_search": "Key '/' or 'Ctrl+K'",
+        "toggle_view": "Key 'V'",
+        "reset_filters": "Key 'Esc'"
+      }
+    }
+  },
+  "implementation_guidance_for_builder": {
+    "starter_data": "Seed application with the full 113 verified records extracted from the Rolling Plant Equipment History sheet (ranging from Job #1 to Job #113, dates June 2026 to November 2026, across Caster, Annealing Furnace, Pump House, EOT Crane, CRM, CTL, SL, Tip Oven, Roll Grinder, and Compressors).",
+    "excel_parser_logic": "Implement in frontend using xlsx/sheetjs: read first sheet, map column headers fuzzily (e.g., 'Date' or 'Execution Date', 'Area' or 'Plant Area', 'Description' or 'Job Details', 'Cost' or 'Spares Cost'), convert Excel serial dates to DD.MM.YYYY, and upsert records into local SQLite / built-in backend database.",
+    "storage": "Store jobs, photo URLs (or base64 compressed data URLs), spares, cost, and PIN status in the built-in database with local cache fallback.",
+    "pin_protection": "Default demo PIN can be set to '1234' with clear on-screen helper hint for initial testing.",
+    "photo_storage": "Accept standard mobile camera or file drop, resize image to max 1200px width client-side, and display responsive thumbnail with full-image modal on tap."
+  }
+}
