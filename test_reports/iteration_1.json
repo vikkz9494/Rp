@@ -1,0 +1,49 @@
+{
+  "summary": "Iteration 1: backend pytest regression suite (19 tests, all pass) covering jobs list/CRUD/soft-delete/job_no sequencing/validation, PIN auth + token check, photo upload + serving via object storage, Excel template/preview/commit (skip + update modes). Rate limit verified (5 wrong -> 429) using a spoofed X-Forwarded-For so the real IP was not locked, which also showed the limiter can be bypassed. Frontend tested on desktop 1920 and mobile 390: KPI tiles, area bars, category tiles, unit bars, work-type segments, all filter selects, date range, remarks, sort, reset, table/cards toggle, show more, detail sheet, CSV export (exports the filtered rows), PIN-gated Log Job with photo, edit, delete with confirm, lock/unlock, Import Excel end-to-end (preview 2 new/1 existing/1 error, mode switch, commit, result), mobile header menu, Filters bottom sheet, cards default, FAB. One functional bug: clicking a bar in the monthly chart does not filter.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/pin", "issue": "SECURITY: the limiter's client IP comes from the FIRST X-Forwarded-For value, and the client controls that value. Changing the header gets around the 5-attempt lockout: after 203.0.113.77 was locked (429), 203.0.113.78 got 401 '4 attempts left'. With a 4-digit PIN, all 10k PINs can be tried quickly. Fix: use the LAST XFF hop (the one the ingress adds) or X-Real-IP, and add a global failure cap / backoff.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/auth/pin", "issue": "A non-ASCII PIN (e.g. '१२३४') returns 500 Internal Server Error, because hmac.compare_digest raises TypeError on non-ASCII str. Fix: compare body.pin.encode() with ADMIN_PIN.encode()."},
+      {"endpoint": "POST /api/import/commit (mode=update)", "issue": "Update mode replaces every field with the sheet values, so blank spares/cost/work_type/remarks in the sheet wipe data the user entered in the app (only photo_path is kept). Consider overwriting only non-empty sheet fields."},
+      {"endpoint": "POST /api/upload", "issue": "Uploaded photos are never cleaned up. Photos from cancelled forms and deleted jobs stay in storage and can still be fetched through /api/files."},
+      {"endpoint": "POST /api/auth/pin", "issue": "Grammar: the message reads '1 attempts left'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MonthlyTrend.jsx", "issue": "Clicking a month bar does nothing even though the panel says 'Tap a month to filter'. Recharts 3.6.0 no longer puts activePayload in chart onClick state, so `d?.activePayload?.[0]` is always undefined. Fix: use `data[Number(d.activeIndex)]?.key` (or look up by d.activeLabel), or attach onClick to each <Bar> (its callback gets the payload).", "selector": "[data-testid='monthly-trend-panel'] .recharts-bar-rectangle", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Filter bar + Job form (desktop & mobile)", "issues": ["From/To date filters and the job form date use the browser's native date input, which shows mm/dd/yyyy. Everywhere else the app shows DD.MM.YYYY. Use a shadcn Calendar/Popover date picker with DD.MM.YYYY."]},
+      {"screen": "Mobile job form dialog (390px)", "issues": ["The sticky Cancel/Save footer has no bottom padding or background below it, so scrolled form content and the page behind show under the buttons.", "The 'Editing unlocked' toast covers the dialog title right after PIN entry."]},
+      {"screen": "Mobile filter bar (390px)", "issues": ["The work-type segment is cut off at the screen edge ('Not m...'). It sits in a horizontal scroller with no visible hint that it scrolls.", "The header title is truncated to 'Rolling Plant Equipment Hi...'."]},
+      {"screen": "Desktop dashboard", "issues": ["The 'Jobs by type of work' panel has a large empty area because it stretches to match the tall 'Jobs by plant area' panel in the same grid row.", "Areas with the same count swap order between renders/sorts (CRM/EOT Crane); add a secondary sort by name.", "Naming is confusing: 'Type of work' means the category (Bearing, Pump...), while Breakdown/Planned is shown separately. Users may read 'Type of work' as breakdown vs planned."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_plant_api.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Fix the monthly chart click filter for recharts v3 (MonthlyTrend.jsx click handler)",
+    "Make the PIN rate limiter impossible to spoof (do not trust the first X-Forwarded-For value) and add a global failure cap",
+    "Use encoded bytes in hmac.compare_digest so non-ASCII PINs return 401 instead of 500",
+    "Consider a non-destructive Excel update mode (do not blank existing spares/cost/work_type)",
+    "Replace native date inputs with a shadcn date picker using DD.MM.YYYY; fix the mobile form footer bleed-through and the work-type segment clipping"
+  ],
+  "critical_code_review_comments": [
+    "server.py unlock(): `request.headers.get('x-forwarded-for').split(',')[0]` takes an IP the client chooses, so the brute-force protection does not work.",
+    "server.py unlock(): pin_failures is an in-memory dict. It resets on every restart/hot reload, is not shared between workers, and is never pruned.",
+    "MonthlyTrend.jsx: activePayload was removed from chart events in Recharts 3.",
+    "import_commit: runs one find_one plus one insert/update per row in sequence. 5000 rows means about 10k round trips; consider bulk_write.",
+    "JobFormDialog: date is not checked on the frontend. If it is cleared, the backend returns a generic 422 'Invalid date'. The backend log showed several 422s on POST /api/jobs from another client during testing; their cause is unknown."
+  ],
+  "updated_files": ["/app/backend/tests/test_plant_api.py", "/app/backend/tests/__init__.py"],
+  "success_rate": {"backend": "100% (19/19 pytest) - 1 security issue + 1 500 on non-ASCII PIN found outside the suite", "frontend": "~95% (all requested flows pass except monthly chart click-to-filter)"},
+  "test_credentials": "Edit PIN 1234 (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Every test-created job (TEST_ prefix: API jobs 114-119, UI job #121, imported #122/#123) was soft-deleted by id. DATA INCIDENT: during the UI edit test, job #120 ('Gyuh', Caster/Caster 4, Breakdown, Overhauling, with a laptop photo; created at 17:51:52 by another client, not by the tester) was clicked as the first row and edited by mistake (description and work type changed). It was immediately restored via PUT to its original values (description 'Gyuh', work_type 'Breakdown', same photo_path). Only its updated_at changed. Uploaded test photos remain in object storage (there is no delete API).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> python -m pytest tests/test_plant_api.py. Job #120 'Gyuh' is real data from another user: do not touch it. When testing edits in the UI, target the job number from the 'Job #N logged' toast, not the first row (sorting by date can put other jobs first). Test the rate limit with a spoofed X-Forwarded-For so your real IP is not locked. Seeded jobs 1-113 all have work_type ''.",
+  "rca of the issue": "Month chart: Recharts 3 changed the chart-level onClick state (activePayload removed; activeIndex/activeLabel remain), so the guard `d?.activePayload?.[0]` always fails and onPick is never called. Repro: desktop, click any bar in 'Jobs per month'; results count stays at 114. PIN limiter bypass: the ingress appends the real IP to the client-sent X-Forwarded-For, and the code reads index 0, the value the client sent."
+}

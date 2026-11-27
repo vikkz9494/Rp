@@ -122,15 +122,17 @@ class PinIn(BaseModel):
 
 @api.post("/auth/pin")
 async def unlock(body: PinIn, request: Request):
-    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0]
+    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[-1].strip()
     now = time.time()
     fails = [t for t in pin_failures.get(ip, []) if now - t < 600]
-    if len(fails) >= 5:
+    recent_all = sum(1 for v in pin_failures.values() for t in v if now - t < 600)
+    if len(fails) >= 5 or recent_all >= 30:
         raise HTTPException(status_code=429, detail="Too many wrong attempts. Try again in 10 minutes.")
-    if not hmac.compare_digest(body.pin, ADMIN_PIN):
+    if not hmac.compare_digest(body.pin.encode(), ADMIN_PIN.encode()):
         fails.append(now)
         pin_failures[ip] = fails
-        raise HTTPException(status_code=401, detail=f"Wrong PIN. {5 - len(fails)} attempts left.")
+        left = 5 - len(fails)
+        raise HTTPException(status_code=401, detail=f"Wrong PIN. {left} attempt{'s' if left != 1 else ''} left.")
     pin_failures.pop(ip, None)
     token, exp = make_token()
     return {"token": token, "expires_at": exp}

@@ -14,7 +14,10 @@ const build = (jobs) => {
 
 export const MonthlyTrend = ({ jobs, active, onPick }) => {
   const data = build(jobs);
-  const click = (d) => d?.activePayload?.[0] && onPick(active === d.activePayload[0].payload.key ? "all" : d.activePayload[0].payload.key);
+  const click = (d) => {
+    const row = data[Number(d?.activeIndex)] || data.find((x) => x.name === d?.activeLabel);
+    if (row) onPick(active === row.key ? "all" : row.key);
+  };
   return (
     <Panel title="Jobs per month" hint="Tap a month to filter" testId="monthly-trend-panel">
       <div className="h-64">
